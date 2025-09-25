@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern Drag & Drop</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .drag-drop-area {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .drop-zone {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 2px dashed rgba(255, 255, 255, 0.3);
+            border-radius: 16px;
+            padding: 2rem;
+            min-height: 300px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .drop-zone::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, transparent, rgba(255,255,255,0.1), transparent);
+            transform: translateX(-100%);
+            transition: transform 0.6s;
+        }
+
+        .drop-zone:hover::before {
+            transform: translateX(100%);
+        }
+
+        .drop-zone.drag-over {
+            border-color: #4ade80;
+            background: rgba(74, 222, 128, 0.1);
+            transform: scale(1.02);
+            box-shadow: 0 10px 30px rgba(74, 222, 128, 0.3);
+        }
+
+        .drop-zone-header {
+            color: white;
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .drop-zone h3 {
+            font-size: 1.3rem;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+
+        .drop-zone p {
+            opacity: 0.8;
+            font-size: 0.9rem;
+        }
+
+        .draggable-items {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .draggable-item {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            cursor: grab;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            text-align: center;
+            user-select: none;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .draggable-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+        }
+
+        .draggable-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+
+        .draggable-item:active {
+            cursor: grabbing;
+            transform: rotate(5deg) scale(1.05);
+        }
+
+        .draggable-item.dragging {
+            opacity: 0.5;
+            transform: rotate(10deg) scale(1.1);
+            z-index: 1000;
+        }
+
+        .item-icon {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+
+        .item-title {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 0.3rem;
+        }
+
+        .item-description {
+            font-size: 0.85rem;
+            color: #666;
+            line-height: 1.4;
+        }
+
+        .dropped-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+            margin-top: 1rem;
+        }
+
+        .dropped-item {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 8px;
+            padding: 0.8rem;
+            font-size: 0.9rem;
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            animation: dropIn 0.4s ease-out;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .remove-btn {
+            background: #ef4444;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            font-size: 0.7rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .remove-btn:hover {
+            background: #dc2626;
+            transform: scale(1.1);
+        }
+
+        @keyframes dropIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px) scale(0.8);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .stats {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 1.5rem;
+            color: white;
+            text-align: center;
+            margin-top: 2rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 1rem;
+        }
+
+        .stat-item {
+            padding: 1rem;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.3rem;
+            color: #4ade80;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 1rem;
+            }
+
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .drag-drop-area {
+                grid-template-columns: 1fr;
+                gap: 1.5rem;
+            }
+
+            .draggable-items {
+                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+                gap: 0.8rem;
+            }
+
+            .draggable-item {
+                padding: 1rem;
+            }
+
+            .drop-zone {
+                min-height: 200px;
+                padding: 1.5rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .draggable-items {
+                grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎯 Drag & Drop Manager</h1>
+            <p>Drag items between zones to organize your tasks</p>
+        </div>
+
+        <div class="draggable-items" id="itemsContainer">
+            <div class="draggable-item" draggable="true" data-type="task">
+                <span class="item-icon">📋</span>
+                <div class="item-title">Project Planning</div>
+                <div class="item-description">Define goals and milestones</div>
+            </div>
+            <div class="draggable-item" draggable="true" data-type="task">
+                <span class="item-icon">💻</span>
+                <div class="item-title">Development</div>
+                <div class="item-description">Code implementation</div>
+            </div>
+            <div class="draggable-item" draggable="true" data-type="task">
+                <span class="item-icon">🎨</span>
+                <div class="item-title">Design</div>
+                <div class="item-description">UI/UX design work</div>
+            </div>
+            <div class="draggable-item" draggable="true" data-type="task">
+                <span class="item-icon">🧪</span>
+                <div class="item-title">Testing</div>
+                <div class="item-description">Quality assurance</div>
+            </div>
+            <div class="draggable-item" draggable="true" data-type="task">
+                <span class="item-icon">🚀</span>
+                <div class="item-title">Deployment</div>
+                <div class="item-description">Release to production</div>
+            </div>
+            <div class="draggable-item" draggable="true" data-type="task">
+                <span class="item-icon">📊</span>
+                <div class="item-title">Analytics</div>
+                <div class="item-description">Performance monitoring</div>
+            </div>
+        </div>
+
+        <div class="drag-drop-area">
+            <div class="drop-zone" data-zone="todo">
+                <div class="drop-zone-header">
+                    <h3>📝 To Do</h3>
+                    <p>Tasks waiting to be started</p>
+                </div>
+                <div class="dropped-items" id="todo-items"></div>
+            </div>
+            
+            <div class="drop-zone" data-zone="progress">
+                <div class="drop-zone-header">
+                    <h3>⚡ In Progress</h3>
+                    <p>Currently active tasks</p>
+                </div>
+                <div class="dropped-items" id="progress-items"></div>
+            </div>
+            
+            <div class="drop-zone" data-zone="done">
+                <div class="drop-zone-header">
+                    <h3>✅ Done</h3>
+                    <p>Completed tasks</p>
+                </div>
+                <div class="dropped-items" id="done-items"></div>
+            </div>
+        </div>
+
+        <div class="stats">
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-number" id="todoCount">0</div>
+                    <div class="stat-label">To Do</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="progressCount">0</div>
+                    <div class="stat-label">In Progress</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="doneCount">0</div>
+                    <div class="stat-label">Done</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="totalMoves">0</div>
+                    <div class="stat-label">Total Moves</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let draggedElement = null;
+        let moveCount = 0;
+
+        // Initialize drag and drop functionality
+        function initDragAndDrop() {
+            const draggableItems = document.querySelectorAll('.draggable-item');
+            const dropZones = document.querySelectorAll('.drop-zone');
+
+            // Add event listeners to draggable items
+            draggableItems.forEach(item => {
+                item.addEventListener('dragstart', handleDragStart);
+                item.addEventListener('dragend', handleDragEnd);
+            });
+
+            // Add event listeners to drop zones
+            dropZones.forEach(zone => {
+                zone.addEventListener('dragover', handleDragOver);
+                zone.addEventListener('drop', handleDrop);
+                zone.addEventListener('dragenter', handleDragEnter);
+                zone.addEventListener('dragleave', handleDragLeave);
+            });
+        }
+
+        function handleDragStart(e) {
+            draggedElement = e.target;
+            e.target.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/html', e.target.outerHTML);
+        }
+
+        function handleDragEnd(e) {
+            e.target.classList.remove('dragging');
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+        }
+
+        function handleDragEnter(e) {
+            e.preventDefault();
+            if (e.target.classList.contains('drop-zone')) {
+                e.target.classList.add('drag-over');
+            }
+        }
+
+        function handleDragLeave(e) {
+            if (e.target.classList.contains('drop-zone') && !e.target.contains(e.relatedTarget)) {
+                e.target.classList.remove('drag-over');
+            }
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            const dropZone = e.target.closest('.drop-zone');
+            
+            if (dropZone && draggedElement) {
+                dropZone.classList.remove('drag-over');
+                
+                const zoneType = dropZone.dataset.zone;
+                const droppedItemsContainer = dropZone.querySelector('.dropped-items');
+                
+                // Create dropped item element
+                const droppedItem = createDroppedItem(draggedElement, zoneType);
+                droppedItemsContainer.appendChild(droppedItem);
+                
+                // Remove original item from items container or move between zones
+                if (draggedElement.parentElement.classList.contains('draggable-items')) {
+                    draggedElement.remove();
+                } else {
+                    draggedElement.remove();
+                }
+                
+                moveCount++;
+                updateStats();
+            }
+        }
+
+        function createDroppedItem(originalItem, zoneType) {
+            const droppedItem = document.createElement('div');
+            droppedItem.className = 'dropped-item';
+            
+            const icon = originalItem.querySelector('.item-icon').textContent;
+            const title = originalItem.querySelector('.item-title').textContent;
+            
+            droppedItem.innerHTML = `
+                <span>${icon}</span>
+                <span>${title}</span>
+                <button class="remove-btn" onclick="removeItem(this, '${icon}', '${title}', '${originalItem.querySelector('.item-description').textContent}', '${originalItem.dataset.type}')" title="Remove item">×</button>
+            `;
+            
+            // Make dropped items draggable too
+            droppedItem.draggable = true;
+            droppedItem.dataset.icon = icon;
+            droppedItem.dataset.title = title;
+            droppedItem.dataset.description = originalItem.querySelector('.item-description').textContent;
+            droppedItem.dataset.type = originalItem.dataset.type;
+            
+            droppedItem.addEventListener('dragstart', function(e) {
+                draggedElement = createDraggableFromDropped(this);
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/html', draggedElement.outerHTML);
+                this.style.opacity = '0.5';
+            });
+            
+            droppedItem.addEventListener('dragend', function(e) {
+                this.style.opacity = '1';
+            });
+            
+            return droppedItem;
+        }
+
+        function createDraggableFromDropped(droppedItem) {
+            const draggable = document.createElement('div');
+            draggable.className = 'draggable-item';
+            draggable.draggable = true;
+            draggable.dataset.type = droppedItem.dataset.type;
+            
+            draggable.innerHTML = `
+                <span class="item-icon">${droppedItem.dataset.icon}</span>
+                <div class="item-title">${droppedItem.dataset.title}</div>
+                <div class="item-description">${droppedItem.dataset.description}</div>
+            `;
+            
+            // Store reference to original dropped item for removal
+            draggable._originalDroppedItem = droppedItem;
+            
+            return draggable;
+        }
+
+        function removeItem(button, icon, title, description, type) {
+            const droppedItem = button.parentElement;
+            
+            // Create new draggable item
+            const newItem = document.createElement('div');
+            newItem.className = 'draggable-item';
+            newItem.draggable = true;
+            newItem.dataset.type = type;
+            newItem.innerHTML = `
+                <span class="item-icon">${icon}</span>
+                <div class="item-title">${title}</div>
+                <div class="item-description">${description}</div>
+            `;
+            
+            // Add event listeners
+            newItem.addEventListener('dragstart', handleDragStart);
+            newItem.addEventListener('dragend', handleDragEnd);
+            
+            // Add back to items container
+            document.getElementById('itemsContainer').appendChild(newItem);
+            
+            // Remove from drop zone
+            droppedItem.remove();
+            
+            updateStats();
+        }
+
+        function updateStats() {
+            const todoCount = document.querySelectorAll('#todo-items .dropped-item').length;
+            const progressCount = document.querySelectorAll('#progress-items .dropped-item').length;
+            const doneCount = document.querySelectorAll('#done-items .dropped-item').length;
+            
+            document.getElementById('todoCount').textContent = todoCount;
+            document.getElementById('progressCount').textContent = progressCount;
+            document.getElementById('doneCount').textContent = doneCount;
+            document.getElementById('totalMoves').textContent = moveCount;
+        }
+
+        // Initialize when DOM is loaded
+        document.addEventListener('DOMContentLoaded', initDragAndDrop);
+    </script>
+</body>
+</html>
